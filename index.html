@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Non passare l'indirizzo (con il codice) ad altri siti -->
+  <meta name="referrer" content="no-referrer">
+  <!-- Non indicizzare la pagina sui motori di ricerca -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>Ritorno dalla banca</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 32rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    .box { background: #f2f2f2; border-radius: .5rem; padding: .75rem; word-break: break-all; font-family: monospace; }
+    button, a.btn { display: block; width: 100%; margin-top: .75rem; padding: .8rem; font-size: 1rem;
+                    border: 0; border-radius: .5rem; background: #1a73e8; color: #fff; text-align: center; text-decoration: none; }
+    .errore { color: #b00020; }
+    .nascosto { display: none; }
+  </style>
+</head>
+<body>
+  <h1 id="titolo">Ritorno dalla banca</h1>
+
+  <div id="ok" class="nascosto">
+    <p>Consenso ricevuto. Questo è il codice da usare (monouso, scade presto):</p>
+    <div class="box" id="code"></div>
+    <button id="copia" type="button">Copia codice</button>
+    <a class="btn" id="apri" href="#">Apri nell'app</a>
+    <p><small>state: <span id="state"></span></small></p>
+  </div>
+
+  <div id="ko" class="nascosto">
+    <p class="errore">La banca ha restituito un errore:</p>
+    <div class="box" id="errore"></div>
+  </div>
+
+  <div id="vuoto" class="nascosto">
+    <p>Nessun codice ricevuto. Questa pagina serve solo come ritorno dal login sulla banca.</p>
+  </div>
+
+  <script>
+    // Nessuno script esterno: tutto quello che succede è qui sotto.
+    const query = window.location.search;          // es. "?code=...&state=..."
+    const p = new URLSearchParams(query);
+    const code = p.get("code");
+    const err = p.get("error");
+
+    if (code) {
+      document.getElementById("ok").classList.remove("nascosto");
+      document.getElementById("code").textContent = code;
+      document.getElementById("state").textContent = p.get("state") || "(nessuno)";
+
+      // Indirizzo che riapre l'app Android, con gli stessi parametri
+      const appUrl = "mieifinanze://ritorno" + query;
+      document.getElementById("apri").href = appUrl;
+
+      document.getElementById("copia").addEventListener("click", async () => {
+        await navigator.clipboard.writeText(code);
+        document.getElementById("copia").textContent = "Copiato ✓";
+      });
+
+      // Su Android prova a riaprire l'app da sola (se il browser lo blocca, c'è il pulsante)
+      if (/Android/i.test(navigator.userAgent)) {
+        window.location.href = appUrl;
+      }
+    } else if (err) {
+      document.getElementById("ko").classList.remove("nascosto");
+      document.getElementById("errore").textContent =
+        err + (p.get("error_description") ? " — " + p.get("error_description") : "");
+    } else {
+      document.getElementById("vuoto").classList.remove("nascosto");
+    }
+  </script>
+</body>
+</html>
